@@ -1,0 +1,160 @@
+
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UZ AI VIDEO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#0b1020;color:#f5f7ff;font:16px system-ui}
+main{max-width:700px;margin:auto}
+.panel{background:#151d33;border:1px solid #344260;border-radius:16px;padding:16px;margin:13px 0}
+h1{margin:0}
+small,.note{color:#aeb9d2}
+.note{font-size:13px;line-height:1.5}
+label{display:block;margin:13px 0 6px;font-weight:650}
+textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid #405174;background:#0d1427;color:white;font:inherit}
+textarea{min-height:85px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:12px 14px;border:0;border-radius:10px;background:#8175ff;color:white;font-weight:bold;margin:12px 6px 0 0}
+.secondary{background:#2a3958}
+.out{white-space:pre-wrap;background:#0d1427;padding:13px;border-radius:10px;line-height:1.5;min-height:60px}
+@media(max-width:500px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>🎬 UZ AI VIDEO</h1>
+<small>Faqat o‘zbek tilida video yaratish yordamchisi</small>
+
+<section class="panel">
+<label>Video mavzusi</label>
+<textarea id="topic" placeholder="Masalan: yangi mahsulot reklamasi, tabiat yoki sun’iy intellekt"></textarea>
+
+<div class="row">
+<div>
+<label>Ovoz turi</label>
+<select id="gender">
+<option value="ayol">Ayol ovozi</option>
+<option value="erkak">Erkak ovozi</option>
+</select>
+</div>
+<div>
+<label>Davomiyligi</label>
+<select id="duration">
+<option value="15">15 soniya</option>
+<option value="30">30 soniya</option>
+<option value="45">45 soniya</option>
+</select>
+</div>
+</div>
+
+<label>Video formati</label>
+<select id="format">
+<option>9:16 — Instagram Reels</option>
+<option>16:9 — YouTube</option>
+</select>
+
+<button class="btn" id="make">Ssenariy yaratish</button>
+<button class="btn secondary" id="clear">Tozalash</button>
+
+<p class="note">Bu versiya o‘zbekcha ssenariy va subtitr tayyorlaydi. Ovoz xizmatini ulash uchun xizmatning API ruxsati va xavfsiz server kerak.</p>
+</section>
+
+<section class="panel">
+<b>1-qadam · Tayyor ssenariy</b>
+<div class="out" id="script">Mavzuni yozing va «Ssenariy yaratish» tugmasini bosing.</div>
+<button class="btn secondary" id="copyScript">Ssenariyni nusxalash</button>
+</section>
+
+<section class="panel">
+<b>2-qadam · Subtitrlar</b>
+<div class="out" id="subs">Subtitrlar shu yerda paydo bo‘ladi.</div>
+<button class="btn secondary" id="copySubs">Subtitrni nusxalash</button>
+<button class="btn secondary" id="download">SRT faylini yuklab olish</button>
+</section>
+
+<section class="panel">
+<b>3-qadam · Ovoz</b>
+<p class="note" id="voiceInfo">Tanlangan ovoz: ayol.</p>
+<div class="out">Ovoz yaratish xizmati hali ulanmagan. Keyingi bosqichda MP3 ovoz yaratishni ulaymiz.</div>
+</section>
+
+<p class="note">Keyingi bosqich: ovoz xizmatining tijoriy foydalanish shartlarini tekshirish, API ulash, MP3, rasm, musiqa va MP4 video yaratishni qo‘shish.</p>
+</main>
+
+<script>
+const $=x=>document.getElementById(x);
+let srt='';
+
+$('gender').onchange=()=>{
+$('voiceInfo').textContent='Tanlangan ovoz: '+$('gender').value+'.';
+};
+
+$('make').onclick=()=>{
+let t=$('topic').value.trim();
+if(!t){alert('Avval video mavzusini yozing.');return}
+
+let lines=[
+'Siz ham '+t+' haqida bilishni xohlaysizmi?',
+'Bugun sizga '+t+' haqida qisqacha ma’lumot beramiz. Bu mavzuning eng muhim va qiziqarli jihatlariga e’tibor qarating.',
+'Sizning fikringiz qanday? Izohlarda yozing va sahifamizni kuzatib boring.'
+];
+
+$('script').textContent=
+'DIQQATNI TORTISH:\n'+lines[0]+
+'\n\nASOSIY QISM:\n'+lines[1]+
+'\n\nYAKUN:\n'+lines[2]+
+'\n\nOVOZ UCHUN MATN:\n'+lines.join(' ');
+
+let d=+$('duration').value;
+let n=d===15?3:4;
+let step=Math.floor(d/n);
+srt='';
+
+const tm=x=>{
+let h=String(Math.floor(x/3600)).padStart(2,'0');
+let m=String(Math.floor(x%3600/60)).padStart(2,'0');
+let s=String(x%60).padStart(2,'0');
+return h+':'+m+':'+s+',000';
+};
+
+let a=[];
+for(let i=0;i<n;i++){
+let l=lines[Math.min(i,2)];
+let st=i*step;
+let en=i===n-1?d:(i+1)*step;
+a.push((i+1)+'. '+l);
+srt+=(i+1)+'\n'+tm(st)+' --> '+tm(en)+'\n'+l+'\n\n';
+}
+$('subs').textContent=a.join('\n\n');
+};
+
+$('clear').onclick=()=>{
+$('topic').value='';
+$('script').textContent='Mavzuni yozing va «Ssenariy yaratish» tugmasini bosing.';
+$('subs').textContent='Subtitrlar shu yerda paydo bo‘ladi.';
+srt='';
+};
+
+$('copyScript').onclick=()=>{
+navigator.clipboard?.writeText($('script').textContent);
+};
+
+$('copySubs').onclick=()=>{
+navigator.clipboard?.writeText($('subs').textContent);
+};
+
+$('download').onclick=()=>{
+if(!srt){alert('Avval ssenariy yarating.');return}
+let a=document.createElement('a');
+let u=URL.createObjectURL(new Blob([srt],{type:'text/plain;charset=utf-8'}));
+a.href=u;
+a.download='uz-ai-video-subtitr.srt';
+a.click();
+URL.revokeObjectURL(u);
+};
+</script>
+</body>
+</html>
