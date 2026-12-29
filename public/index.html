@@ -20,6 +20,19 @@
 <main>
   <h1>🎬 UZ AI VIDEO</h1>
   <p>Mavzu va suratni kiriting. Video yaratish jarayonini boshlang.</p>
+  <section style="margin:22px 0;padding:18px;background:#0b1020;border:1px solid #46536f;border-radius:14px">
+    <h2>🔊 O‘zbekcha ovozni sinash</h2>
+    <p>Avval ovozlarni yuklang, keyin sinov matnini eshiting.</p>
+    <button type="button" id="loadVoices" style="margin-top:8px">Ovozlarni yuklash</button>
+    <label>Ovoz tanlang</label>
+    <select id="voiceChoice"><option value="">Avval ovozlarni yuklang</option></select>
+    <label>Sinov matni</label>
+    <textarea id="voiceText" rows="4">Assalomu alaykum! UZ AI VIDEO dasturida o‘zbekcha ovoz sinovdan o‘tkazilmoqda. Videolaringiz endi yanada chiroyli va professional bo‘ladi.</textarea>
+    <button type="button" id="testVoice">OVOZNI YARATISH VA ESHITISH</button>
+    <audio id="voicePlayer" controls style="display:none;width:100%;margin-top:16px"></audio>
+    <div id="voiceStatus" style="margin-top:12px;padding:12px;background:#172036;border-radius:9px">Ovoz sinoviga tayyor.</div>
+  </section>
+
   <form id="videoForm">
     <label>Video mavzusi</label>
     <textarea name="topic" required placeholder="Masalan: yangi oshxona jihozi reklamasi"></textarea>
@@ -37,6 +50,48 @@
   <div id="status">Mavzu va suratni kiriting.</div>
 </main>
 <script>
+const loadButton=document.getElementById('loadVoices');
+const voiceChoice=document.getElementById('voiceChoice');
+const voiceStatus=document.getElementById('voiceStatus');
+const voicePlayer=document.getElementById('voicePlayer');
+let voiceAudioUrl=null;
+loadButton.addEventListener('click',async()=>{
+  loadButton.disabled=true;voiceStatus.textContent='O‘zbekcha ovozlar yuklanmoqda...';
+  try{
+    const r=await fetch('/api/voices?language=uz');
+    const data=await r.json();
+    if(!r.ok)throw new Error(data.error||'Ovozlar ro‘yxatini olib bo‘lmadi.');
+    const voices=data.data||data.voices||[];
+    if(!voices.length)throw new Error('VoiceLab o‘zbekcha ovozlar ro‘yxatini bo‘sh qaytardi.');
+    voiceChoice.innerHTML='';
+    voices.forEach(v=>{
+      const opt=document.createElement('option');
+      opt.value=v.id;
+      opt.textContent=(v.name||v.display_name||'Ovoz')+(v.gender?' — '+v.gender:'');
+      voiceChoice.appendChild(opt);
+    });
+    voiceStatus.textContent=voices.length+' ta o‘zbekcha ovoz topildi. Ovoz tanlab sinang.';
+  }catch(e){voiceStatus.textContent='Xatolik: '+e.message;}
+  finally{loadButton.disabled=false;}
+});
+document.getElementById('testVoice').addEventListener('click',async()=>{
+  const text=document.getElementById('voiceText').value.trim();
+  if(!voiceChoice.value){voiceStatus.textContent='Avval “Ovozlarni yuklash” tugmasini bosing va ovoz tanlang.';return;}
+  if(!text){voiceStatus.textContent='Sinov matnini kiriting.';return;}
+  const button=document.getElementById('testVoice');
+  button.disabled=true;voiceStatus.textContent='Ovoz yaratilmoqda. Biroz kuting...';voicePlayer.style.display='none';
+  try{
+    const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,language:'uz',voice_id:voiceChoice.value})});
+    if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.error||'Ovoz yaratilmadi.');}
+    const blob=await r.blob();
+    if(voiceAudioUrl)URL.revokeObjectURL(voiceAudioUrl);
+    voiceAudioUrl=URL.createObjectURL(blob);
+    voicePlayer.src=voiceAudioUrl;voicePlayer.style.display='block';
+    await voicePlayer.play();
+    voiceStatus.textContent='Tayyor! Ovoz avtomatik ijro etilmoqda. Kerak bo‘lsa, audio oynasidan qayta eshiting.';
+  }catch(e){voiceStatus.textContent='Xatolik: '+e.message;}
+  finally{button.disabled=false;}
+});
 const form=document.getElementById('videoForm');
 const statusBox=document.getElementById('status');
 const photoInput=form.elements.photo;
