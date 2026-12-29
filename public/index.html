@@ -11,62 +11,50 @@
     label{display:block;margin-top:18px;font-weight:bold}
     input,textarea,select,button{box-sizing:border-box;width:100%;padding:14px;margin-top:8px;border-radius:10px;border:1px solid #46536f;font-size:16px}
     button{background:#8065ff;color:white;font-weight:bold;border:0;margin-top:22px}
-    #status{margin-top:18px;padding:14px;background:#0b1020;border-radius:10px}
+    button:disabled{opacity:.6}
+    #status{margin-top:18px;padding:14px;background:#0b1020;border-radius:10px;white-space:pre-wrap}
+    #preview{display:none;max-width:100%;max-height:220px;margin-top:10px;border-radius:10px}
   </style>
 </head>
 <body>
 <main>
   <h1>🎬 UZ AI VIDEO</h1>
   <p>Mavzu va suratni kiriting. Video yaratish jarayonini boshlang.</p>
-
   <form id="videoForm">
     <label>Video mavzusi</label>
     <textarea name="topic" required placeholder="Masalan: yangi oshxona jihozi reklamasi"></textarea>
-
     <label>Surat yuklash</label>
-    <input type="file" name="image" accept="image/*" required>
-
+    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
+    <img id="preview" alt="Yuklangan surat ko‘rinishi">
     <label>Davomiyligi</label>
-    <select name="duration">
-      <option value="15">15 soniya</option>
-      <option value="30">30 soniya</option>
-      <option value="45">45 soniya</option>
-    </select>
-
+    <select name="duration"><option value="15">15 soniya</option><option value="30">30 soniya</option><option value="45">45 soniya</option></select>
     <label>Ovoz</label>
-    <select name="voice">
-      <option value="female">Ayol ovozi</option>
-      <option value="male">Erkak ovozi</option>
-    </select>
-
+    <select name="voice"><option value="female">Ayol ovozi</option><option value="male">Erkak ovozi</option></select>
     <label>Video formati</label>
-    <select name="format">
-      <option value="9:16">9:16 — Reels</option>
-      <option value="16:9">16:9 — Gorizontal</option>
-      <option value="1:1">1:1 — Kvadrat</option>
-    </select>
-
-    <button type="submit">VIDEO YARATISH</button>
+    <select name="format"><option value="9:16">9:16 — Reels</option><option value="16:9">16:9 — Gorizontal</option><option value="1:1">1:1 — Kvadrat</option></select>
+    <button type="submit" id="submitButton">VIDEO YARATISH</button>
   </form>
-
   <div id="status">Mavzu va suratni kiriting.</div>
 </main>
-
 <script>
-document.getElementById('videoForm').addEventListener('submit', async function(e){
+const form=document.getElementById('videoForm');
+const statusBox=document.getElementById('status');
+const photoInput=form.elements.photo;
+photoInput.addEventListener('change',()=>{
+  const file=photoInput.files[0],preview=document.getElementById('preview');
+  if(!file){preview.style.display='none';return;}
+  preview.src=URL.createObjectURL(file);preview.style.display='block';
+});
+form.addEventListener('submit',async function(e){
   e.preventDefault();
-  const status=document.getElementById('status');
-  status.textContent='So‘rov yuborilmoqda...';
+  const button=document.getElementById('submitButton');
+  button.disabled=true;statusBox.textContent='So‘rov yuborilmoqda...';
   try{
-    const response=await fetch('/api/create-video',{
-      method:'POST',
-      body:new FormData(this)
-    });
+    const response=await fetch('/api/create-video',{method:'POST',body:new FormData(form)});
     const result=await response.json();
-    status.textContent=result.message || 'So‘rov qabul qilindi.';
-  }catch(error){
-    status.textContent='Serverga ulanib bo‘lmadi. Server ishga tushganini tekshiring.';
-  }
+    statusBox.textContent=result.error||result.message||'Server javobi olindi.';
+  }catch(error){statusBox.textContent='Serverga ulanib bo‘lmadi. Render serverini tekshiring.';}
+  finally{button.disabled=false;}
 });
 </script>
 </body>
